@@ -2,7 +2,8 @@
     Настройки: window.AF_SNOW={...} до подключения скрипта. */
 (function(){
 function init(){
-if(window.__afSnow)return;window.__afSnow=1;
+if(window.__afSnow)return;window.__afSnow='v2.1';
+try{console.info('%c❄ AF Snow v2.1','color:#7aa7e0');}catch(e){}
 if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 
 var mob=innerWidth<768;
