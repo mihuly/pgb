@@ -2,8 +2,8 @@
     Настройки: window.AF_SNOW={...} до подключения скрипта. */
 (function(){
 function init(){
-if(window.__afSnow)return;window.__afSnow='v2.1';
-try{console.info('%c❄ AF Snow v2.1','color:#7aa7e0');}catch(e){}
+if(window.__afSnow)return;window.__afSnow='v2.2';
+try{console.info('%c❄ AF Snow v2.2','color:#7aa7e0');}catch(e){}
 if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 
 var mob=innerWidth<768;
@@ -26,15 +26,16 @@ var C={
   maxChars:400,           // лимит букв на один текстовый элемент
   buttons:'.t-btn,.t-submit,.tn-elem[data-elem-type="button"]',
   images:'img.t-img,.tn-elem[data-elem-type="image"],.tn-elem[data-elem-type="vector"]',
-  texts:'.tn-elem[data-elem-type="text"],.t-title,.t-heading',
-  extra:'.snow-catch',
+  texts:'',               // текст по умолчанию выключен; включайте классом snow-text
+  textClass:'.snow-text', // снег по верху букв
+  extra:'.snow-catch',    // снег по рамке элемента
   exclude:'.snow-off,.snow-off *',
   snow:'#ffffff',
   shade:'rgba(120,145,185,.45)',
   z:9990
 };
 var U=window.AF_SNOW||{};for(var k in U)C[k]=U[k];
-var SEL=[C.buttons,C.images,C.texts,C.extra].filter(Boolean).join(',');
+var SEL=[C.buttons,C.images,C.texts,C.textClass,C.extra].filter(Boolean).join(',');
 
 var cv=document.createElement('canvas');
 cv.setAttribute('aria-hidden','true');
@@ -211,7 +212,7 @@ var io=new IntersectionObserver(function(es){
   es.forEach(function(e){var o=T.get(e.target);if(o)e.isIntersecting?vis.add(o):vis.delete(o);});
 },{rootMargin:'150px 0px'});
 function kindOf(el){
-  if(C.texts&&el.matches(C.texts))return 'text';
+  if((C.textClass&&el.matches(C.textClass))||(C.texts&&el.matches(C.texts)))return 'text';
   if(C.images&&el.matches(C.images))return 'img';
   return 'box';
 }
@@ -342,6 +343,9 @@ function frame(now){
         var h=c[i]-C.melt*dt;c[i]=h<0?0:h>s.cap[i]?s.cap[i]:h;
         if(c[i]>.15)any=true;
       }
+      if(DBG){ctx.strokeStyle='rgba(255,40,40,.9)';ctx.lineWidth=1;ctx.beginPath();var pen=false;
+        for(i=0;i<n;i++){if(bad(off[i])){pen=false;continue;}var xx=o.L+(s.x+(i+.5)*s.cw)*o.sx,yy=o.Tp+off[i]*o.sy;pen?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);pen=true;}
+        ctx.stroke();}
       if(!any)continue;
       ctx.fillStyle=C.shade;drawRuns(o,s,1.3);
       ctx.fillStyle=C.snow;drawRuns(o,s,0);
@@ -357,6 +361,22 @@ function frame(now){
   }
   ctx.globalAlpha=1;
 }
+var DBG=false;
+window.AFSnow={
+  version:'v2.2',
+  debug:function(on){
+    DBG=on!==false;
+    var rows=[];
+    T.forEach(function(o){
+      var im=o.k==='img'&&(o.el.tagName==='IMG'?o.el:o.el.querySelector('img')),src=im&&(im.getAttribute('data-original')||im.currentSrc||im.src);
+      var st=o.k!=='img'?'':!im?(o.svgSrc?'inline svg: '+(typeof AL[o.svgSrc]==='object'?'контур':AL[o.svgSrc]):'нет img → рамка'):
+        (typeof AL[src]==='object'?'контур по прозрачности':AL[src]==='fail'?'нет доступа (CORS) → рамка':AL[src]||'не загружено');
+      rows.push({тип:o.k,видим:vis.has(o),показан:o.ok,поверхностей:o.S.length,картинка:st,элемент:o.el});
+    });
+    console.table(rows);
+    return DBG?'Отладка включена: красные линии — где снег может лежать. Выключить: AFSnow.debug(false)':'Отладка выключена';
+  }
+};
 requestAnimationFrame(frame);
 }
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();
