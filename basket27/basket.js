@@ -145,12 +145,12 @@ var css=
 ".afb-it.hov .afb-im{transform:scale(var(--hov))}"+
 ".afb-it img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;display:block}"+
 ".afb-ph{width:100%;height:100%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.52);line-height:1}"+
-".afb-tip{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.9);transition:opacity .15s,transform .15s;z-index:60}"+
+".afb-tip{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.9);transition:opacity .15s,transform .15s;z-index:999999}"+
 ".afb-tip.on{opacity:1;transform:translate(-50%,-100%) scale(1)}"+
-".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:70}"+
+".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:999998}"+
 ".afb-toast.on{opacity:1;transform:translate(-50%,0)}"+
 ".afb.done .afb-it,.afb.done .afb-tip{visibility:hidden}"+
-".afb-res{position:absolute;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:var(--paper)}"+
+".afb-res{position:absolute;inset:0;z-index:1000000;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:var(--paper)}"+
 ".afb-res.on{display:flex;animation:afbIn .5s}"+
 "@keyframes afbIn{from{opacity:0}}"+
 ".afb-res .afb-title{font-size:clamp(22px,5.4vw,38px);margin-bottom:10px}"+
@@ -287,7 +287,7 @@ items.forEach(function(it){
     try{e.setPointerCapture(ev.pointerId);}catch(_){}
     var p=local(ev);
     drag={it:it,id:ev.pointerId,dx:p.x-it.x,dy:p.y-it.y,sx:p.x,sy:p.y,moved:false,touch:ev.pointerType!=='mouse',was:it.inBin};
-    e.classList.remove('hov');e.classList.add('drag','up');e.style.zIndex=++z+100;
+    e.classList.remove('hov');e.classList.add('drag','up');e.style.zIndex=++z;
     if(it.inBin){place(it,it.x,it.y,1,0);}
     showTip(it,true);
   });
