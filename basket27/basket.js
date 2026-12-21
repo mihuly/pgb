@@ -140,11 +140,11 @@ var css=
 ".afb-it{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);touch-action:none;-webkit-touch-callout:none;cursor:grab;will-change:transform;transition:transform .45s cubic-bezier(.2,.9,.3,1.15);z-index:5}"+
 ".afb-it.drag{transition:none;cursor:grabbing;z-index:50}"+
 ".afb-it.up{z-index:40}"+
-".afb-it .afb-im{width:100%;height:100%;transition:transform .22s cubic-bezier(.2,.9,.3,1.3),filter .22s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}"+
-".afb-it.up .afb-im,.afb-it.drag .afb-im{transform:scale(var(--lift));filter:drop-shadow(0 12px 16px rgba(0,0,0,.22))}"+
+".afb-it .afb-im{width:100%;height:100%;transition:transform .22s cubic-bezier(.2,.9,.3,1.3),filter .22s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}"+
+".afb-it.up .afb-im,.afb-it.drag .afb-im{transform:scale(var(--lift));filter:drop-shadow(0 14px 14px rgba(0,0,0,.25))}"+
 ".afb-it.hov .afb-im{transform:scale(var(--hov))}"+
 ".afb-it img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;display:block}"+
-".afb-ph{width:100%;height:100%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.52);line-height:1}"+
+".afb-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.8);line-height:1}"+
 ".afb-tip{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.9);transition:opacity .15s,transform .15s;z-index:999999}"+
 ".afb-tip.on{opacity:1;transform:translate(-50%,-100%) scale(1)}"+
 ".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:999998}"+
