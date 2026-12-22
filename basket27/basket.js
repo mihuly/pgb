@@ -23,13 +23,13 @@ var BASE=(SCRIPT&&SCRIPT.src)?SCRIPT.src.replace(/[^\/?#]*([?#].*)?$/,''):'./';
 var C={
   mount:'#af-basket',               // куда встраивать
   pick:7,                           // сколько предметов взять
-  title:'Что ты забираешь\nс собой в 2027?',
+  title:'Что ты <b>забираешь<br>с собой</b> в 2027?',   // <b> — Medium, остальное Thin
   hint:'Зажми предмет и перенеси в корзину',
   hintDesk:'Перетащи предмет в корзину. Двойной клик — положить или вынуть',
   binLabel:'Моя корзина на 2027',
   btn:'Забираю в 2027',
   full:'Корзина полна. Вынь один предмет, чтобы положить другой',
-  resultTitle:'Твоя заставка на 2027',
+  resultTitle:'Твоя <b>заставка</b> на 2027',
   saveBtn:'Сохранить',
   againBtn:'Собрать заново',
   saveHint:'Если не сохраняется — зажми картинку и выбери «Сохранить»',
@@ -117,12 +117,15 @@ var F=C.fontPath;
 var css=
 "@font-face{font-family:'AFB Montreal';src:url("+F+"PPNeueMontreal-Book.woff2) format('woff2'),url("+F+"PPNeueMontreal-Book.woff) format('woff');font-weight:400;font-display:swap}"+
 "@font-face{font-family:'AFB Montreal';src:url("+F+"PPNeueMontreal-Medium.woff2) format('woff2'),url("+F+"PPNeueMontreal-Medium.woff) format('woff');font-weight:500;font-display:swap}"+
+"@font-face{font-family:'AFB Montreal';src:url("+F+"PPNeueMontreal-Thin.woff2) format('woff2'),url("+F+"PPNeueMontreal-Thin.woff) format('woff');font-weight:100;font-display:swap}"+
 "@font-face{font-family:'AFB Grafier';src:url("+F+"PPGrafier-RegularDisplay.woff2) format('woff2'),url("+F+"PPGrafier-RegularDisplay.woff) format('woff');font-display:swap}"+
 ".afb{--ink:"+C.ink+";--acc:"+C.accent+";--mut:"+C.muted+";--paper:"+C.paper+";position:relative;width:100%;height:"+C.height+";min-height:"+C.minHeight+"px;overflow:hidden;background:"+C.bg+";color:var(--ink);font-family:'AFB Montreal',system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}"+
 ".afb *{box-sizing:border-box}"+
 ".afb-head{position:absolute;left:0;right:0;top:0;padding:18px 20px 0;text-align:center;pointer-events:none;z-index:2}"+
-".afb-title{font-family:'AFB Grafier',Georgia,serif;font-size:clamp(24px,6.2vw,46px);line-height:1.02;white-space:pre-line;margin:0}"+
-".afb-hint{font-size:13px;color:var(--mut);margin-top:8px}"+
+".afb-title{font-family:'AFB Montreal',system-ui,sans-serif;font-weight:100;font-size:clamp(28px,7.4vw,54px);line-height:1;letter-spacing:-.02em;margin:0}"+
+".afb-title b{font-weight:500}"+
+".afb-cap{text-transform:uppercase;letter-spacing:.08em;font-weight:400}"+
+".afb-hint{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-top:8px}"+
 ".afb-field{position:absolute;left:0;right:0}"+
 ".afb-bin{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(calc(100% - 20px),620px);border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 30px rgba(0,0,0,.08);padding:16px 12px 12px;transition:box-shadow .2s,background .2s;z-index:3;overflow:hidden}"+
 ".afb-bin:before{content:\"\";position:absolute;inset:0;background:url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2728%27 height=%2728%27%3E%3Cg fill=%27none%27 stroke=%27%23191919%27 stroke-width=%271%27%3E%3Crect x=%271%27 y=%271.5%27 width=%2712%27 height=%274.5%27 rx=%272.25%27/%3E%3Crect x=%271%27 y=%278%27 width=%2712%27 height=%274.5%27 rx=%272.25%27/%3E%3Crect x=%2715%27 y=%2715.5%27 width=%2712%27 height=%274.5%27 rx=%272.25%27/%3E%3Crect x=%2715%27 y=%2722%27 width=%2712%27 height=%274.5%27 rx=%272.25%27/%3E%3Crect x=%2715.5%27 y=%271%27 width=%274.5%27 height=%2712%27 rx=%272.25%27/%3E%3Crect x=%2722%27 y=%271%27 width=%274.5%27 height=%2712%27 rx=%272.25%27/%3E%3Crect x=%271.5%27 y=%2715%27 width=%274.5%27 height=%2712%27 rx=%272.25%27/%3E%3Crect x=%278%27 y=%2715%27 width=%274.5%27 height=%2712%27 rx=%272.25%27/%3E%3C/g%3E%3C/svg%3E\") 0 0/40px 40px;opacity:.09;-webkit-mask:linear-gradient(#000,transparent 85%);mask:linear-gradient(#000,transparent 85%);pointer-events:none}"+
@@ -131,11 +134,11 @@ var css=
 ".afb-bin.shake{animation:afbShake .4s}"+
 "@keyframes afbShake{20%,60%{transform:translateX(calc(-50% - 7px))}40%,80%{transform:translateX(calc(-50% + 7px))}}"+
 ".afb-binimg{position:absolute;inset:0;background:center/contain no-repeat;pointer-events:none;opacity:.9}"+
-".afb-binrow{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.02em;color:var(--mut);padding:0 4px 8px}"+
-".afb-count b{color:var(--ink);font-weight:500}"+
+".afb-binrow{display:flex;justify-content:space-between;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:0 4px 8px}"+
+".afb-count b{color:var(--ink);font-weight:400}"+
 ".afb-slots{position:relative;display:flex;gap:6px;justify-content:space-between}"+
 ".afb-slot{flex:1;aspect-ratio:1;max-width:72px;border-radius:50%;background:rgba(242,242,242,.9);box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}"+
-".afb-btn{display:block;width:100%;margin-top:10px;height:48px;border:0;border-radius:24px;background:var(--ink);color:#fff;font:500 16px 'AFB Montreal',system-ui,sans-serif;cursor:pointer;transition:background .2s,opacity .2s,transform .15s}"+
+".afb-btn{display:block;width:100%;margin-top:10px;height:48px;border:0;border-radius:24px;background:var(--ink);color:#fff;font:400 14px 'AFB Montreal',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;transition:background .2s,opacity .2s,transform .15s}"+
 ".afb-btn:disabled{opacity:.25;cursor:default}"+
 ".afb-btn:not(:disabled){background:var(--acc)}"+
 ".afb-btn:not(:disabled):active{transform:scale(.98)}"+
@@ -147,9 +150,9 @@ var css=
 ".afb-it.hov .afb-im{transform:scale(var(--hov));filter:drop-shadow(0 4px 3px rgba(0,0,0,.28))}"+
 ".afb-it img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;display:block}"+
 ".afb-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.8);line-height:1}"+
-".afb-tip{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.9);transition:opacity .15s,transform .15s;z-index:999999}"+
+".afb-tip{position:absolute;left:0;top:0;padding:6px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.9);transition:opacity .15s,transform .15s;z-index:999999}"+
 ".afb-tip.on{opacity:1;transform:translate(-50%,-100%) scale(1)}"+
-".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:999998}"+
+".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:999998;text-transform:uppercase;letter-spacing:.06em;font-size:11px;line-height:1.4}"+
 ".afb-toast.on{opacity:1;transform:translate(-50%,0)}"+
 ".afb.done .afb-it,.afb.done .afb-tip{visibility:hidden}"+
 ".afb-res{position:absolute;inset:0;z-index:1000000;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:var(--paper)}"+
@@ -157,7 +160,7 @@ var css=
 "@keyframes afbIn{from{opacity:0}}"+
 ".afb-res .afb-title{font-size:clamp(22px,5.4vw,38px);margin-bottom:10px}"+
 ".afb-tabs{display:flex;gap:4px;padding:4px;border-radius:20px;background:rgba(25,25,25,.07);margin-bottom:12px}"+
-".afb-tab{border:0;background:none;padding:7px 16px;border-radius:16px;font:500 13px 'AFB Montreal',system-ui,sans-serif;color:var(--mut);cursor:pointer}"+
+".afb-tab{border:0;background:none;padding:7px 16px;border-radius:16px;font:400 11px 'AFB Montreal',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);cursor:pointer}"+
 ".afb-tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}"+
 ".afb-prev{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;position:relative}"+
 ".afb-prev img{max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.18);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}"+
@@ -166,8 +169,8 @@ var css=
 "@keyframes afbSpin{to{transform:rotate(360deg)}}"+
 ".afb-acts{width:min(100%,420px);margin-top:12px}"+
 ".afb-res .afb-btn{background:var(--acc)}"+
-".afb-ghost{display:block;margin:8px auto 0;border:0;background:none;color:var(--mut);font:400 14px 'AFB Montreal',system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}"+
-".afb-note{font-size:11px;color:var(--mut);text-align:center;margin-top:6px}";
+".afb-ghost{display:block;margin:8px auto 0;border:0;background:none;color:var(--mut);font:400 11px 'AFB Montreal',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-underline-offset:3px}"+
+".afb-note{font-size:10px;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;color:var(--mut);text-align:center;margin-top:6px}";
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 /* ================= РАЗМЕТКА ================= */
@@ -175,7 +178,7 @@ function el(tag,cls,parent,txt){var e=document.createElement(tag);if(cls)e.class
 var desk=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
 var root=el('div','afb',null);mount.appendChild(root);
 var head=el('div','afb-head',root);
-el('h2','afb-title',head,C.title);
+el('h2','afb-title',head).innerHTML=C.title;
 el('div','afb-hint',head,desk?C.hintDesk:C.hint);
 var field=el('div','afb-field',root);
 var bin=el('div','afb-bin',root);
@@ -355,7 +358,7 @@ btn.addEventListener('click',function(){
 });
 
 var res=el('div','afb-res',root);
-el('h2','afb-title',res,C.resultTitle);
+el('h2','afb-title',res).innerHTML=C.resultTitle;
 var tabs=el('div','afb-tabs',res);
 var tabM=el('button','afb-tab on',tabs,C.tabMobile),tabD=el('button','afb-tab',tabs,C.tabDesk);
 var prev=el('div','afb-prev',res);
@@ -392,7 +395,7 @@ function render(s){
   Promise.all([
     loadImg(path(C.bgPath,result.bg,s)),
     loadImg(path(C.textPath,result.text,s)),
-    document.fonts?document.fonts.load('80px "AFB Grafier"').catch(function(){}):0
+    document.fonts?document.fonts.load('100 80px "AFB Montreal"').catch(function(){}):0
   ]).then(function(L){
     if(L[0])cover(g,L[0],W,H);else phBg(g,W,H,result.bg);
     if(L[1])g.drawImage(L[1],0,0,W,H);else phText(g,W,H,result.text);
@@ -418,7 +421,7 @@ function phBg(g,W,H,n){
 function phText(g,W,H,n){
   var m=Math.min(W,H),name=C.textNames[n-1]||('Текст '+n);
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=C.ink;
-  g.font=Math.round(m*.16)+'px "AFB Grafier", Georgia, serif';g.fillText(name,W/2,H*(W<H?.42:.46));
+  g.font='100 '+Math.round(m*.16)+'px "AFB Montreal", sans-serif';g.fillText(name,W/2,H*(W<H?.42:.46));
   g.font=Math.round(m*.035)+'px "AFB Montreal", sans-serif';g.fillStyle='rgba(25,25,25,.7)';
   g.fillText('2027 · текст '+pad(n),W/2,H*(W<H?.42:.46)+m*.13);
   g.font=Math.round(m*.026)+'px "AFB Montreal", sans-serif';
