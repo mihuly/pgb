@@ -36,7 +36,7 @@ var C={
   tabMobile:'Телефон',tabDesk:'Компьютер',
 
   // цвета и шрифты
-  ink:'#F2F2F2',accent:'#E53E52',muted:'#D4D6DE',paper:'#4C8DD6',dark:'#191919',
+  ink:'#FFFFFF',accent:'#E53E52',muted:'#FFFFFF',paper:'#4C8DD6',dark:'#191919',
   bg:'#4C8DD6',                     // фон блока; transparent — берётся фон Тильды
   // живой фон: шум Перлина, плавно перетекает между цветами (от светлого к тёмному)
   flow:{on:true,colors:['#E3E6EE','#B6D7F5','#7DAEE6','#4C8DD6','#2470C8'],speed:.06,scale:1.6,res:56,contrast:1.15},
@@ -161,7 +161,7 @@ var css=
 ".afb-bin.img:before{display:none}"+
 ".afb-bin.img.over{background:none;box-shadow:none}"+
 ".afb-bin.img.over .afb-basket{filter:drop-shadow(0 0 0 transparent) drop-shadow(0 0 14px rgba(229,62,82,.75))}"+
-".afb-bin.img .afb-binrow{text-shadow:0 1px 8px rgba(0,0,0,.4)}"+
+".afb-bin.img .afb-binrow{text-shadow:none}"+
 ".afb-basket{position:relative;width:100%;background:center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));transition:filter .2s}"+
 ".afb-basket .afb-slots{position:absolute;align-items:center}"+
 ".afb-basket .afb-slot{background:rgba(40,40,40,.16);box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.55)}"+
@@ -181,7 +181,7 @@ var css=
 ".afb-toast.on{opacity:1;transform:translate(-50%,0)}"+
 ".afb.done .afb-it,.afb.done .afb-tip,.afb.done .afb-head,.afb.done .afb-bin{visibility:hidden}"+
 ".afb-flow{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}"+
-".afb-head .afb-title,.afb-hint,.afb-binrow{text-shadow:0 1px 3px rgba(13,60,120,.45),0 0 14px rgba(13,60,120,.45)}"+
+".afb-head .afb-title{text-shadow:0 1px 3px rgba(13,60,120,.45),0 0 14px rgba(13,60,120,.45)}"+
 ".afb-res{position:absolute;inset:0;z-index:1000000;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:transparent}"+
 ".afb-res.on{display:flex;animation:afbIn .5s}"+
 "@keyframes afbIn{from{opacity:0}}"+
