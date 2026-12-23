@@ -59,6 +59,11 @@ var C={
   textPath:BASE+'text/{n}_{s}.png',
   sizes:{m:[1290,2796],d:[2560,1440]},
   fileName:'AF-2027-{s}.png',
+  // наклейки на обоях: 2–4 предмета из корзины, «приклеены на стекло».
+  // места — центры в долях кадра, size — сторона наклейки в долях ширины. Подбирай под слои текста.
+  stickers:{min:2,max:4,
+    m:{size:.27,spots:[[.24,.63],[.75,.6],[.3,.79],[.72,.78]]},
+    d:{size:.14,spots:[[.13,.3],[.87,.27],[.15,.74],[.86,.72]]}},
 
   // хук формы: function(data){ return Promise } — показать форму и дождаться отправки.
   // data = {items:[{id,name,v}], text:n, bg:n}. Без хука — сразу обои.
@@ -433,12 +438,63 @@ function render(s){
   ]).then(function(L){
     if(L[0])cover(g,L[0],W,H);else phBg(g,W,H,result.bg);
     if(L[1])g.drawImage(L[1],0,0,W,H);else phText(g,W,H,result.text);
+    return stickers(g,W,H,s);
+  }).then(function(){
     cv.toBlob(function(b){
       var url=URL.createObjectURL(b),img=new Image();img.src=url;img.alt=C.resultTitle;
       made[s]={blob:b,url:url,img:img};
       if(cur===s){prev.innerHTML='';prev.appendChild(img);}
     },'image/png');
   });
+}
+
+/* наклейки: выбираем 2–4 предмета (сначала те, что голосовали за выпавшую фразу) */
+function pickStickers(s){
+  var S=C.stickers,n=Math.min(order.length,S.min+(Math.random()*(S.max-S.min+1)|0));
+  if(!result.stick)result.stick={};
+  if(result.stick.n==null){
+    var win=order.filter(function(it){return it.d.v===result.text;}),rest=order.filter(function(it){return it.d.v!==result.text;});
+    shuffle(win);shuffle(rest);result.stick.n=n;result.stick.items=win.concat(rest).slice(0,n);
+    result.stick.rot=result.stick.items.map(function(){return rnd(-12,12);});
+    result.stick.spots=shuffle([0,1,2,3]);
+  }
+  return result.stick;
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function stickers(g,W,H,s){
+  var cfg=C.stickers[s];if(!cfg)return Promise.resolve();
+  var st=pickStickers(s);
+  return Promise.all(st.items.map(function(it){return loadImg(it.d.img||(C.itemPath+encodeURIComponent(it.d.f||(pad(it.d.id)+'.png'))));})).then(function(imgs){
+    imgs.forEach(function(im,i){
+      if(!im)return;
+      var sp=cfg.spots[st.spots[i]%cfg.spots.length],size=W*cfg.size,st2=sticker(im,size);
+      g.save();g.translate(sp[0]*W,sp[1]*H);g.rotate(st.rot[i]*Math.PI/180);
+      g.shadowColor='rgba(10,30,60,.28)';g.shadowBlur=size*.05;g.shadowOffsetY=size*.025;
+      g.drawImage(st2,-st2.width/2,-st2.height/2);
+      g.restore();
+    });
+    // стекло: лёгкий диагональный блик по всему кадру
+    var gr=g.createLinearGradient(0,0,W,H);
+    gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.42,'rgba(255,255,255,0)');
+    gr.addColorStop(.5,'rgba(255,255,255,.09)');gr.addColorStop(.56,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+  });
+}
+/* вырубка наклейки: белая обводка по контуру предмета + глянец */
+function sticker(im,size){
+  var r=Math.round(size*.035),pad=r*2,n=Math.round(size);
+  var sil=document.createElement('canvas');sil.width=sil.height=n;var a=sil.getContext('2d');
+  a.drawImage(im,0,0,n,n);a.globalCompositeOperation='source-in';a.fillStyle='#fff';a.fillRect(0,0,n,n);
+  var c=document.createElement('canvas');c.width=c.height=n+pad*2;var b=c.getContext('2d');
+  for(var k=0;k<24;k++){var an=k/24*Math.PI*2;b.drawImage(sil,pad+Math.cos(an)*r,pad+Math.sin(an)*r);}
+  b.drawImage(sil,pad,pad);
+  b.drawImage(im,pad,pad,n,n);
+  // глянец плёнки
+  b.globalCompositeOperation='source-atop';
+  var gl=b.createLinearGradient(0,0,c.width,c.height);
+  gl.addColorStop(0,'rgba(255,255,255,.22)');gl.addColorStop(.35,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(255,255,255,0)');
+  b.fillStyle=gl;b.fillRect(0,0,c.width,c.height);
+  return c;
 }
 function cover(g,i,W,H){var k=Math.max(W/i.width,H/i.height),w=i.width*k,h=i.height*k;g.drawImage(i,(W-w)/2,(H-h)/2,w,h);}
 
@@ -460,7 +516,7 @@ function phText(g,W,H,n){
   var lh=fs*1.05,cy=H*(port?.42:.46),y0=cy-(lines.length-1)*lh/2;
   lines.forEach(function(l,i){g.fillText(l,W/2,y0+i*lh);});
   g.font=Math.round(m*.024)+'px "AFB Montreal", sans-serif';g.fillStyle='rgba(25,25,25,.7)';
-  var names=order.map(function(it){return it.d.name;}),nl=wrap(g,names.join(' · ').toUpperCase(),W*.84),ny=H*(port?.84:.86);
+  var names=order.map(function(it){return it.d.name;}),nl=wrap(g,names.join(' · ').toUpperCase(),W*.84),ny=H*(port?.92:.93);
   nl.forEach(function(l,i){g.fillText(l,W/2,ny+i*m*.034);});
 }
 function wrap(g,t,maxW){var w=t.split(' '),out=[],cur='';w.forEach(function(x){var tt=cur?cur+' '+x:x;if(g.measureText(tt).width>maxW&&cur){out.push(cur);cur=x;}else cur=tt;});if(cur)out.push(cur);return out;}
