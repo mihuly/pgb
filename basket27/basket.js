@@ -58,8 +58,7 @@ var C={
   wallPalettes:[
     ['#F3D3E0','#C5507F','#7D2C4D'],   // Vintage Berry
     ['#BFDDF8','#4C8DD6','#1565C0'],   // Ocean Deep
-    ['#C7E3CF','#5FA57B','#00693E'],   // Dark Emerald
-    ['#D4D6DE','#9FA2B0','#5E6170']    // Grey
+    ['#C7E3CF','#5FA57B','#00693E']    // Dark Emerald
   ],
   wallContrast:1.25,
   // фраза на обоях: [в скобках] — Medium, остальное Thin
