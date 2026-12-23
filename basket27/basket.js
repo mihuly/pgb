@@ -165,6 +165,8 @@ var css=
 ".afb-basket{position:relative;width:100%;background:center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));transition:filter .2s}"+
 ".afb-basket .afb-slots{position:absolute;align-items:center}"+
 ".afb-basket .afb-slot{background:rgba(40,40,40,.16);box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.55)}"+
+".afb-slot{transition:background .25s,box-shadow .25s}"+
+".afb-basket .afb-slot.full{background:rgba(238,242,248,.96);box-shadow:inset 0 1px 4px rgba(13,60,120,.3),0 0 0 2px #fff}"+
 ".afb-btn:not(:disabled){background:var(--acc)}"+
 ".afb-btn:not(:disabled):active{transform:scale(.98)}"+
 ".afb-it{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);touch-action:none;-webkit-touch-callout:none;cursor:grab;will-change:transform;transition:transform .45s cubic-bezier(.2,.9,.3,1.15);z-index:5}"+
@@ -281,6 +283,7 @@ function layout(){
     if(it.inBin){var p=slotPos(order.indexOf(it));place(it,p.x,p.y,p.sc,0);}
     else place(it,R.x+it.fx*R.w,R.y+it.fy*R.h,1,it.r);
   });
+  slots.forEach(function(sl,i){sl.classList.toggle('full',i<order.length);});
   cnt.innerHTML='<b>'+order.length+'</b> из '+C.pick;
   btn.disabled=order.length!==C.pick;
 }
