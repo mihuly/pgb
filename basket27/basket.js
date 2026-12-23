@@ -59,12 +59,13 @@ var C={
     ['#F3D3E0','#C5507F','#7D2C4D'],   // Vintage Berry
     ['#BFDDF8','#4C8DD6','#1565C0'],   // Ocean Deep
     ['#C7E3CF','#5FA57B','#00693E'],   // Dark Emerald
-    ['#ECEDF2','#D4D6DE','#9FA2B0']    // Grey
+    ['#D4D6DE','#9FA2B0','#5E6170']    // Grey
   ],
   wallContrast:1.25,
   // фраза на обоях: [в скобках] — Medium, остальное Thin
   textMode:'code',                  // 'code' — пишет скрипт; 'png' — слои text/NN_s.png
-  textColor:'#191919',lineHeight:1.1,textY:{m:.46,d:.47},
+  textColor:'#FFFFFF',textShadow:'rgba(20,30,50,.28)',textTint:.55, // textTint — затемнение фона под белой фразой тёмным тоном палитры
+  lineHeight:1.1,textY:{m:.46,d:.47},
   textBox:{m:[.08,.3,.92,.6],d:[.22,.3,.78,.65]}, // для режима png: где лежит текст (доли кадра)
   texts:[                          // 10 фраз Аллы по порядку групп; [в скобках] — Medium
     "Возможно [всё]",
@@ -462,6 +463,13 @@ function render(s){
     fonts
   ]).then(function(L){
     noiseBg(g,W,H);
+    if(C.textTint){ // мягкое пятно тёмного тона под фразой — чтобы белый читался
+      var port=W<H,cx=W/2,cy=H*C.textY[port?'m':'d'],rx=W*(port?.62:.42),ry=H*(port?.24:.36),c=hex(result.pal[2]);
+      g.save();g.translate(cx,cy);g.scale(1,ry/rx);
+      var rg=g.createRadialGradient(0,0,0,0,0,rx);
+      rg.addColorStop(0,'rgba('+c+','+C.textTint+')');rg.addColorStop(.6,'rgba('+c+','+C.textTint*.55+')');rg.addColorStop(1,'rgba('+c+',0)');
+      g.fillStyle=rg;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
+    }
     var box;
     if(L[0]){g.drawImage(L[0],0,0,W,H);box=C.textBox[s].map(function(v,i){return v*(i%2?H:W);});}
     else box=drawPhrase(g,W,H,C.texts[result.text-1]||C.textNames[result.text-1]||'');
@@ -532,10 +540,12 @@ function drawPhrase(g,W,H,txt){
   for(;fs>m*.03;fs*=.94){L=lay(fs);if(L.lines.length<=(port?6:4)&&L.lines.every(function(l){return l.w<=maxW;}))break;}
   var lh=fs*C.lineHeight,cy=H*C.textY[port?'m':'d'],y0=cy-(L.lines.length-1)*lh/2,mw=0;
   g.textBaseline='middle';g.textAlign='left';g.fillStyle=C.textColor;
+  g.save();if(C.textShadow){g.shadowColor=C.textShadow;g.shadowBlur=fs*.25;g.shadowOffsetY=fs*.03;}
   L.lines.forEach(function(l,i){
     var x=(W-l.w)/2,y=y0+i*lh;mw=Math.max(mw,l.w);
     l.ws.forEach(function(w){w.segs.forEach(function(sg){g.font=font(sg.b,fs);g.fillText(sg.t,x,y);x+=sg.w;});x+=L.sp;});
   });
+  g.restore();
   return [(W-mw)/2,y0-lh/2,(W+mw)/2,y0+(L.lines.length-.5)*lh];
 }
 
