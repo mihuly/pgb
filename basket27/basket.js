@@ -38,6 +38,8 @@ var C={
   // цвета и шрифты
   ink:'#F2F2F2',accent:'#E53E52',muted:'#D4D6DE',paper:'#6B6B6B',dark:'#191919',
   bg:'#6B6B6B',                     // фон блока; transparent — берётся фон Тильды
+  // живой фон: шум Перлина, плавно перетекает между цветами (от светлого к тёмному)
+  flow:{on:true,colors:['#F2F2F2','#B5B5B5','#6B6B6B','#3A3A3A','#161616'],speed:.06,scale:1.6,res:56,contrast:1.15},
   fontPath:BASE+'../af-fonts/',     // PP Neue Montreal / PP Grafier
   height:'100svh',minHeight:560,
 
@@ -47,7 +49,9 @@ var C={
   lift:2.1,                         // увеличение при зажатии
   hover:1.25,                       // увеличение при наведении (десктоп)
   rot:14,                           // случайный поворот ±, градусы
-  binImg:'',                        // картинка корзины (PNG), необязательно
+  binImg:BASE+'basket.webp',        // картинка корзины (прозрачный фон); '' — простая панель
+  binRatio:1200/309,                // пропорции картинки корзины
+  binFace:{l:.09,r:.12,t:.24,b:.05}, // область плетения под ячейки, доли от картинки
 
   // обои
   bgCount:10,textCount:10,
@@ -152,7 +156,15 @@ var css=
 ".afb-slots{position:relative;display:flex;gap:6px;justify-content:space-between}"+
 ".afb-slot{flex:1;aspect-ratio:1;max-width:72px;border-radius:50%;background:rgba(0,0,0,.22);box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}"+
 ".afb-btn{display:block;width:100%;margin-top:10px;height:48px;border:0;border-radius:24px;background:var(--acc);color:#fff;font:400 14px 'AFB Montreal',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;transition:background .2s,opacity .2s,transform .15s}"+
-".afb-btn:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.4);cursor:default}"+
+".afb-btn:disabled{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);color:rgba(255,255,255,.6);cursor:default}"+
+".afb-bin.img{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow:visible}"+
+".afb-bin.img:before{display:none}"+
+".afb-bin.img.over{background:none;box-shadow:none}"+
+".afb-bin.img.over .afb-basket{filter:drop-shadow(0 0 0 transparent) drop-shadow(0 0 14px rgba(229,62,82,.75))}"+
+".afb-bin.img .afb-binrow{text-shadow:0 1px 8px rgba(0,0,0,.4)}"+
+".afb-basket{position:relative;width:100%;background:center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));transition:filter .2s}"+
+".afb-basket .afb-slots{position:absolute;align-items:center}"+
+".afb-basket .afb-slot{background:rgba(40,40,40,.16);box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.55)}"+
 ".afb-btn:not(:disabled){background:var(--acc)}"+
 ".afb-btn:not(:disabled):active{transform:scale(.98)}"+
 ".afb-it{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);touch-action:none;-webkit-touch-callout:none;cursor:grab;will-change:transform;transition:transform .45s cubic-bezier(.2,.9,.3,1.15);z-index:5}"+
@@ -167,8 +179,10 @@ var css=
 ".afb-tip.on{opacity:1;transform:translate(-50%,-100%) scale(1)}"+
 ".afb-toast{position:absolute;left:50%;bottom:calc(var(--binh) + 22px);transform:translate(-50%,10px);max-width:calc(100% - 40px);padding:10px 16px;border-radius:16px;background:var(--ink);color:var(--dk);font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:999998;text-transform:uppercase;letter-spacing:.06em;font-size:11px;line-height:1.4}"+
 ".afb-toast.on{opacity:1;transform:translate(-50%,0)}"+
-".afb.done .afb-it,.afb.done .afb-tip{visibility:hidden}"+
-".afb-res{position:absolute;inset:0;z-index:1000000;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:var(--paper)}"+
+".afb.done .afb-it,.afb.done .afb-tip,.afb.done .afb-head,.afb.done .afb-bin{visibility:hidden}"+
+".afb-flow{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}"+
+".afb-head .afb-title,.afb-hint{text-shadow:0 1px 12px rgba(0,0,0,.35)}"+
+".afb-res{position:absolute;inset:0;z-index:1000000;display:none;flex-direction:column;align-items:center;padding:18px 16px 16px;background:transparent}"+
 ".afb-res.on{display:flex;animation:afbIn .5s}"+
 "@keyframes afbIn{from{opacity:0}}"+
 ".afb-res .afb-title{font-size:clamp(22px,5.4vw,38px);margin-bottom:10px}"+
@@ -193,13 +207,17 @@ var root=el('div','afb',null);mount.appendChild(root);
 var head=el('div','afb-head',root);
 el('h2','afb-title',head).innerHTML=C.title;
 el('div','afb-hint',head,desk?C.hintDesk:C.hint);
+var flowCv=C.flow&&C.flow.on?el('canvas','afb-flow',root):null;
 var field=el('div','afb-field',root);
 var bin=el('div','afb-bin',root);
-if(C.binImg){var bi=el('div','afb-binimg',bin);bi.style.backgroundImage='url('+C.binImg+')';}
 var row=el('div','afb-binrow',bin);
 el('span','',row,C.binLabel);
 var cnt=el('span','afb-count',row);
-var slotsBox=el('div','afb-slots',bin),slots=[];
+var bsk=null;
+if(C.binImg){bin.classList.add('img');bsk=el('div','afb-basket',null);bsk.style.backgroundImage='url("'+C.binImg+'")';bsk.style.aspectRatio=C.binRatio;}
+if(bsk)bin.appendChild(bsk);
+var slotsBox=el('div','afb-slots',bsk||bin),slots=[];
+if(bsk){var fc=C.binFace;slotsBox.style.cssText='left:'+fc.l*100+'%;right:'+fc.r*100+'%;top:'+fc.t*100+'%;bottom:'+fc.b*100+'%';}
 for(var i=0;i<C.pick;i++)slots.push(el('div','afb-slot',slotsBox));
 var btn=el('button','afb-btn',bin,C.btn);btn.type='button';btn.disabled=true;
 var tip=el('div','afb-tip',root);
@@ -454,8 +472,49 @@ save.onclick=function(){
   var a=document.createElement('a');a.href=m.url;a.download=name;document.body.appendChild(a);a.click();a.remove();
 };
 
+
+/* ================= ЖИВОЙ ФОН (шум Перлина) ================= */
+function startFlow(){
+  if(!flowCv)return;
+  var F=C.flow,g=flowCv.getContext('2d'),w=F.res,h=w,img,lut=new Uint8ClampedArray(256*3);
+  // палитра → таблица 256 цветов
+  var cs=F.colors.map(function(c){c=c.replace('#','');return [parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)];});
+  for(var i=0;i<256;i++){var t=i/255*(cs.length-1),k=Math.min(cs.length-2,t|0),f=t-k;for(var j=0;j<3;j++)lut[i*3+j]=cs[k][j]+(cs[k+1][j]-cs[k][j])*f;}
+  // 3D Perlin
+  var P=new Uint8Array(512),q=[];for(i=0;i<256;i++)q[i]=i;for(i=255;i>0;i--){var r=Math.random()*(i+1)|0,x=q[i];q[i]=q[r];q[r]=x;}for(i=0;i<512;i++)P[i]=q[i&255];
+  function fd(t){return t*t*t*(t*(t*6-15)+10);}
+  function gr(hh,x,y,z){hh&=15;var u=hh<8?x:y,v=hh<4?y:(hh===12||hh===14?x:z);return((hh&1)?-u:u)+((hh&2)?-v:v);}
+  function lp(a,b,t){return a+t*(b-a);}
+  function noise(x,y,z){
+    var X=Math.floor(x)&255,Y=Math.floor(y)&255,Z=Math.floor(z)&255;x-=Math.floor(x);y-=Math.floor(y);z-=Math.floor(z);
+    var u=fd(x),v=fd(y),ww=fd(z),A=P[X]+Y,AA=P[A]+Z,AB=P[A+1]+Z,B=P[X+1]+Y,BA=P[B]+Z,BB=P[B+1]+Z;
+    return lp(lp(lp(gr(P[AA],x,y,z),gr(P[BA],x-1,y,z),u),lp(gr(P[AB],x,y-1,z),gr(P[BB],x-1,y-1,z),u),v),
+              lp(lp(gr(P[AA+1],x,y,z-1),gr(P[BA+1],x-1,y,z-1),u),lp(gr(P[AB+1],x,y-1,z-1),gr(P[BB+1],x-1,y-1,z-1),u),v),ww);
+  }
+  function size(){var W=root.clientWidth||1,H=root.clientHeight||1;w=F.res;h=Math.max(8,Math.round(w*H/W));flowCv.width=w;flowCv.height=h;img=g.createImageData(w,h);}
+  size();window.addEventListener('resize',size);
+  var t0=performance.now(),vis=true,last=0;
+  function frame(now){
+    var t=(now-t0)/1000*F.speed,d=img.data,sc=F.scale/w,p=0;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+      var nx=x*sc,ny=y*sc;
+      // искажение координат шумом — мягкие текучие формы
+      var wx=noise(nx*.7,ny*.7,t*.6),wy=noise(nx*.7+5.2,ny*.7+1.3,t*.6);
+      var n=noise(nx+wx*1.4,ny+wy*1.4,t)*.75+noise(nx*2+3,ny*2+7,t*1.3)*.25;
+      var v=Math.max(0,Math.min(255,(n*F.contrast*.5+.5)*255|0))*3;
+      d[p++]=lut[v];d[p++]=lut[v+1];d[p++]=lut[v+2];d[p++]=255;
+    }
+    g.putImageData(img,0,0);
+  }
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function loop(now){if(vis&&now-last>40){last=now;frame(now);}if(!still)requestAnimationFrame(loop);}
+  if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;}).observe(root);
+  frame(t0+12000);requestAnimationFrame(loop);
+}
+
 /* ================= СТАРТ ================= */
 function relayout(){measure();layout();}
+startFlow();
 measure();scatter();layout();
 // первый показ — предметы «высыпаются» из центра
 items.forEach(function(it,i){it.e.style.transition='none';it.e.style.opacity='0';place(it,root.clientWidth/2,root.clientHeight*.45,.2,0);});
