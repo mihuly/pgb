@@ -59,6 +59,9 @@ var C={
   textPath:BASE+'text/{n}_{s}.png',
   sizes:{m:[1290,2796],d:[2560,1440]},
   fileName:'AF-2027-{s}.png',
+  frostPath:BASE+'frost_{s}.webp',  // верхний слой: изморозь на стекле (прозрачный центр); '' — без него
+  frostOpacity:.75,
+  frostAbove:false,                 // false — изморозь под наклейками (наклейки снаружи стекла); true — поверх всего
   // наклейки на обоях: все 7 предметов из корзины по краям, «приклеены на стекло».
   // места — центры в долях кадра, size — сторона наклейки в долях ширины. Подбирай под слои текста.
   stickers:{min:7,max:7,
@@ -438,7 +441,11 @@ function render(s){
   ]).then(function(L){
     if(L[0])cover(g,L[0],W,H);else phBg(g,W,H,result.bg);
     if(L[1])g.drawImage(L[1],0,0,W,H);else phText(g,W,H,result.text);
+    return C.frostAbove?0:frost(g,W,H,s);
+  }).then(function(){
     return stickers(g,W,H,s);
+  }).then(function(){
+    return C.frostAbove?frost(g,W,H,s):0;
   }).then(function(){
     cv.toBlob(function(b){
       var url=URL.createObjectURL(b),img=new Image();img.src=url;img.alt=C.resultTitle;
@@ -497,6 +504,7 @@ function sticker(im,size){
   b.fillStyle=gl;b.fillRect(0,0,c.width,c.height);
   return c;
 }
+function frost(g,W,H,s){return C.frostPath?loadImg(C.frostPath.replace('{s}',s)).then(function(f){if(f){g.save();g.globalAlpha=C.frostOpacity;cover(g,f,W,H);g.restore();}}):Promise.resolve();}
 function cover(g,i,W,H){var k=Math.max(W/i.width,H/i.height),w=i.width*k,h=i.height*k;g.drawImage(i,(W-w)/2,(H-h)/2,w,h);}
 
 /* заглушки — пока нет файлов */
