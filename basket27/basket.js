@@ -65,7 +65,9 @@ var C={
   // фраза на обоях: [в скобках] — Medium, остальное Thin
   textMode:'code',                  // 'code' — пишет скрипт; 'png' — слои text/NN_s.png
   textColor:'#FFFFFF',textShadow:'rgba(20,30,50,.28)',textTint:.55, // textTint — затемнение фона под белой фразой тёмным тоном палитры
-  lineHeight:1.1,textY:{m:.46,d:.47},
+  lineHeight:.95,textY:{m:.46,d:.47},
+  wallList:true,                    // список выбранных предметов внизу обоев (лёд может его слегка перекрывать)
+  wallSnow:{m:46,d:70},             // снежинки на обоях (как AF Snow); false — без них
   textBox:{m:[.08,.3,.92,.6],d:[.22,.3,.78,.65]}, // для режима png: где лежит текст (доли кадра)
   texts:[                          // 10 фраз Аллы по порядку групп; [в скобках] — Medium
     "Возможно [всё]",
@@ -473,8 +475,12 @@ function render(s){
     var box;
     if(L[0]){g.drawImage(L[0],0,0,W,H);box=C.textBox[s].map(function(v,i){return v*(i%2?H:W);});}
     else box=drawPhrase(g,W,H,C.texts[result.text-1]||C.textNames[result.text-1]||'');
-    result.box=result.box||{};result.box[s]=box;
+    var boxes=[box];
+    if(C.wallList)boxes.push(drawList(g,W,H));
+    result.box=result.box||{};result.box[s]=boxes;
     return C.frostAbove?0:frost(g,W,H,s);
+  }).then(function(){
+    if(C.wallSnow)snowFlakes(g,W,H,result.box[s]);
   }).then(function(){
     return stickers(g,W,H,s);
   }).then(function(){
@@ -562,14 +568,13 @@ function pickStickers(){
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function placeStickers(W,H,s,st){
   if(st.pos[s])return st.pos[s];
-  var cfg=C.stickers[s],box=result.box[s],m=Math.min(W,H),pad=m*.03,placed=[];
+  var cfg=C.stickers[s],boxes=result.box[s],m=Math.min(W,H),pad=m*.03,placed=[];
   st.items.forEach(function(it,i){
     var r=W*cfg.size*st.k[i]*.42,cands=[],tot=0;
     for(var tries=0;tries<500;tries++){
       var o=r*C.stickers.out,x=rnd(-o,W+o),y=rnd(-o,H+o);
       // не на фразу
-      var nx=Math.max(box[0]-pad,Math.min(x,box[2]+pad)),ny=Math.max(box[1]-pad,Math.min(y,box[3]+pad));
-      if(Math.hypot(x-nx,y-ny)<r+pad)continue;
+      if(boxes.some(function(box){var nx=Math.max(box[0]-pad,Math.min(x,box[2]+pad)),ny=Math.max(box[1]-pad,Math.min(y,box[3]+pad));return Math.hypot(x-nx,y-ny)<r+pad;}))continue;
       // не друг на друга
       if(placed.some(function(p){return Math.hypot(p[0]-x,p[1]-y)<(p[2]+r)*.9;}))continue;
       var edge=Math.max(0,Math.min(x,W-x,y,H-y)),w=Math.exp(-edge/(m*cfg.edge));
@@ -600,6 +605,49 @@ function stickers(g,W,H,s){
     gr.addColorStop(.5,'rgba(255,255,255,.09)');gr.addColorStop(.56,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=gr;g.fillRect(0,0,W,H);
   });
+}
+
+/* ---------- список выбранного внизу обоев ---------- */
+function drawList(g,W,H){
+  var port=W<H,m=Math.min(W,H),fs=Math.round(m*(port?.026:.019)),maxW=W*(port?.82:.6);
+  g.save();g.font='400 '+fs+'px "AFB Montreal", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#FFFFFF';
+  if('letterSpacing' in g)g.letterSpacing=Math.round(fs*.08)+'px';
+  var lines=wrap(g,order.map(function(it){return it.d.name.toUpperCase();}).join(' · '),maxW),lh=fs*1.55,yb=H*(port?.87:.85),y0=yb-(lines.length-1)*lh;
+  g.shadowColor='rgba(20,30,50,.45)';g.shadowBlur=fs*.5;
+  var mw=0;lines.forEach(function(l,i){mw=Math.max(mw,g.measureText(l).width);g.fillText(l,W/2,y0+i*lh);});
+  g.restore();
+  return [(W-mw)/2,y0-lh/2,(W+mw)/2,yb+lh/2];
+}
+function wrap(g,t,maxW){var w=t.split(' '),out=[],cur='';w.forEach(function(x){var tt=cur?cur+' '+x:x;if(g.measureText(tt).width>maxW&&cur){out.push(cur);cur=x;}else cur=tt;});if(cur)out.push(cur);return out;}
+
+/* ---------- снежинки AF Snow: уникальные шестилучевые, белые с лёгкой тенью ---------- */
+function snowFlakes(g,W,H,boxes){
+  var n=C.wallSnow[W<H?'m':'d'],m=Math.min(W,H);
+  for(var i=0;i<n;i++){
+    var R=m*rnd(.008,.024),x=rnd(0,W),y=rnd(0,H);
+    if(boxes.some(function(b){return x>b[0]-R&&x<b[2]+R&&y>b[1]-R&&y<b[3]+R;}))continue;
+    flake(g,x,y,R,rnd(0,Math.PI),rnd(.55,.95));
+  }
+}
+function flake(g,x,y,R,rot,alpha){
+  var arm=[],br=1+(Math.random()*3|0),lw=Math.max(1.4,R*rnd(.06,.13)),main=R*rnd(.72,1);arm.push([0,0,main,0]);
+  for(var i=0;i<br;i++){
+    var p=main*rnd(.22,.82),L=R*rnd(.14,.42)*(1-p/R*.55),a=Math.random()<.6?Math.PI/3:rnd(.6,1.1),cx=Math.cos(a)*L,sy=Math.sin(a)*L;
+    arm.push([p,0,p+cx,sy],[p,0,p+cx,-sy]);
+  }
+  var hexr=Math.random()<.4?R*rnd(.1,.26):0,tip=Math.random()<.35,ring=!hexr&&Math.random()<.2?R*rnd(.2,.4):0;
+  function pass(col,w){
+    g.save();g.translate(x,y);g.rotate(rot);g.strokeStyle=g.fillStyle=col;g.lineWidth=w;g.lineCap='round';
+    for(var k=0;k<6;k++){
+      g.beginPath();for(var j=0;j<arm.length;j++){var s2=arm[j];g.moveTo(s2[0],s2[1]);g.lineTo(s2[2],s2[3]);}g.stroke();
+      if(tip){g.beginPath();g.arc(main,0,w*1.15,0,7);g.fill();}
+      g.rotate(Math.PI/3);
+    }
+    if(hexr){g.beginPath();for(k=0;k<6;k++){var an=k*Math.PI/3;g.lineTo(Math.cos(an)*hexr,Math.sin(an)*hexr);}g.closePath();g.fill();}
+    if(ring){g.beginPath();g.arc(0,0,ring,0,7);g.stroke();}
+    g.restore();
+  }
+  g.save();g.globalAlpha=alpha;pass('rgba(120,145,185,.45)',lw+R*.08);pass('#ffffff',lw);g.restore();
 }
 /* вырубка наклейки: белая обводка по контуру предмета + глянец */
 function sticker(im,size){
