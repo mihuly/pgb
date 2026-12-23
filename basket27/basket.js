@@ -54,19 +54,40 @@ var C={
   binFace:{l:.09,r:.12,t:.24,b:.05}, // область плетения под ячейки, доли от картинки
 
   // обои
-  bgCount:10,textCount:10,
-  bgPath:BASE+'bg/{n}_{s}.jpg',     // {n} = 01…10, {s} = m | d
+  // фон обоев: белый + светлый/основной/тёмный оттенок одного цвета бренда, выбирается случайно
+  wallPalettes:[
+    ['#F3D3E0','#C5507F','#7D2C4D'],   // Vintage Berry
+    ['#BFDDF8','#4C8DD6','#1565C0'],   // Ocean Deep
+    ['#C7E3CF','#5FA57B','#00693E'],   // Dark Emerald
+    ['#ECEDF2','#D4D6DE','#9FA2B0']    // Grey
+  ],
+  wallContrast:1.25,
+  // фраза на обоях: [в скобках] — Medium, остальное Thin
+  textMode:'code',                  // 'code' — пишет скрипт; 'png' — слои text/NN_s.png
+  textColor:'#191919',lineHeight:1.1,textY:{m:.46,d:.47},
+  textBox:{m:[.08,.3,.92,.6],d:[.22,.3,.78,.65]}, // для режима png: где лежит текст (доли кадра)
+  texts:[                          // 10 фраз Аллы по порядку групп; [в скобках] — Medium
+    "Возможно [всё]",
+    "Бог меня [любит]",
+    "Свобода идти [своим] путём",
+    "Пока ты жив – [всё можно] изменить",
+    "Играю в [свою собственную] жизнь",
+    "Я [главный герой] своей жизни",
+    "Я человек простой, [мне нужно] только самое лучшее",
+    "Я у себя [есть]",
+    "Со мной всё [в порядке]",
+    "Ты [больше], чем ты думаешь"
+  ],
+  textCount:10,
   textPath:BASE+'text/{n}_{s}.png',
   sizes:{m:[1290,2796],d:[2560,1440]},
   fileName:'AF-2027-{s}.png',
-  frostPath:BASE+'frost_{s}.webp',  // верхний слой: изморозь на стекле (прозрачный центр); '' — без него
+  frostPath:BASE+'frost/{s}{n}.webp', // изморозь на стекле (прозрачный центр), {n} — случайный вариант 1…frostCount; '' — без неё
+  frostCount:3,
   frostOpacity:.75,
   frostAbove:false,                 // false — изморозь под наклейками (наклейки снаружи стекла); true — поверх всего
-  // наклейки на обоях: все 7 предметов из корзины по краям, «приклеены на стекло».
-  // места — центры в долях кадра, size — сторона наклейки в долях ширины. Подбирай под слои текста.
-  stickers:{min:7,max:7,
-    m:{size:.3,spots:[[.12,.04],[.5,.015],[.88,.05],[.08,.9],[.37,.975],[.66,.93],[.93,.885]]},
-    d:{size:.12,spots:[[.06,.08],[.3,.02],[.7,.03],[.95,.1],[.07,.93],[.5,.98],[.92,.92]]}},
+  // наклейки: все 7 предметов, случайно; edge — тяга к краям (меньше = сильнее), size — сторона в долях ширины
+  stickers:{max:7,out:.15,m:{size:.27,edge:.18},d:{size:.12,edge:.16}},
 
   // хук формы: function(data){ return Promise } — показать форму и дождаться отправки.
   // data = {items:[{id,name,v}], text:n, bg:n}. Без хука — сразу обои.
@@ -382,13 +403,13 @@ function vote(){
   var t={},best=0,win=[];
   order.forEach(function(it){t[it.d.v]=(t[it.d.v]||0)+1;});
   for(var k in t){if(t[k]>best){best=t[k];win=[+k];}else if(t[k]===best)win.push(+k);}
-  return {text:win[Math.random()*win.length|0],bg:1+(Math.random()*C.bgCount|0),votes:t};
+  return {text:win[Math.random()*win.length|0],votes:t};
 }
 var result=null;
 btn.addEventListener('click',function(){
   if(order.length!==C.pick)return;
   var v=vote();
-  result={items:order.map(function(it){return {id:it.d.id,name:it.d.name,v:it.d.v};}),text:v.text,bg:v.bg,votes:v.votes};
+  result={items:order.map(function(it){return {id:it.d.id,name:it.d.name,v:it.d.v};}),text:v.text,votes:v.votes};
   window.AF_BASKET_RESULT=result;
   try{root.dispatchEvent(new CustomEvent('afbasket:submit',{bubbles:true,detail:result}));}catch(e){}
   btn.disabled=true;
@@ -434,13 +455,17 @@ function render(s){
   prev.innerHTML='<div class="afb-spin"></div>';
   var W=C.sizes[s][0],H=C.sizes[s][1];
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+  if(result.seed==null){result.seed=Math.random()*200;result.pal=C.wallPalettes[Math.random()*C.wallPalettes.length|0];}
+  var fonts=document.fonts?Promise.all([document.fonts.load('100 80px "AFB Montreal"'),document.fonts.load('500 80px "AFB Montreal"')]).catch(function(){}):0;
   Promise.all([
-    loadImg(path(C.bgPath,result.bg,s)),
-    loadImg(path(C.textPath,result.text,s)),
-    document.fonts?document.fonts.load('100 80px "AFB Montreal"').catch(function(){}):0
+    C.textMode==='png'?loadImg(path(C.textPath,result.text,s)):null,
+    fonts
   ]).then(function(L){
-    if(L[0])cover(g,L[0],W,H);else phBg(g,W,H,result.bg);
-    if(L[1])g.drawImage(L[1],0,0,W,H);else phText(g,W,H,result.text);
+    noiseBg(g,W,H);
+    var box;
+    if(L[0]){g.drawImage(L[0],0,0,W,H);box=C.textBox[s].map(function(v,i){return v*(i%2?H:W);});}
+    else box=drawPhrase(g,W,H,C.texts[result.text-1]||C.textNames[result.text-1]||'');
+    result.box=result.box||{};result.box[s]=box;
     return C.frostAbove?0:frost(g,W,H,s);
   }).then(function(){
     return stickers(g,W,H,s);
@@ -455,28 +480,106 @@ function render(s){
   });
 }
 
-/* наклейки: выбираем 2–4 предмета (сначала те, что голосовали за выпавшую фразу) */
-function pickStickers(s){
-  var S=C.stickers,n=Math.min(order.length,S.min+(Math.random()*(S.max-S.min+1)|0));
-  if(!result.stick)result.stick={};
-  if(result.stick.n==null){
+/* ---------- фон обоев: нежный шум Перлина, белый + оттенки одного цвета бренда ---------- */
+function noiseBg(g,W,H){
+  var pal=result.pal,cs=['#FFFFFF'].concat(pal).map(hex),lut=new Uint8ClampedArray(256*3),i,j;
+  for(i=0;i<256;i++){var t=i/255*(cs.length-1),k=Math.min(cs.length-2,t|0),f=t-k;for(j=0;j<3;j++)lut[i*3+j]=cs[k][j]+(cs[k+1][j]-cs[k][j])*f;}
+  var nz=perlin(Math.floor(result.seed*1000)),gw=72,gh=Math.max(8,Math.round(gw*H/W)),sc=1.7/gw,z=result.seed;
+  var sm=document.createElement('canvas');sm.width=gw;sm.height=gh;var a=sm.getContext('2d'),img=a.createImageData(gw,gh),d=img.data,p=0;
+  for(var y=0;y<gh;y++)for(var x=0;x<gw;x++){
+    var nx=x*sc,ny=y*sc,wx=nz(nx*.7,ny*.7,z),wy=nz(nx*.7+5.2,ny*.7+1.3,z);
+    var n=nz(nx+wx*1.4,ny+wy*1.4,z+3)*.75+nz(nx*2+3,ny*2+7,z+5)*.25;
+    var v=Math.max(0,Math.min(255,(n*C.wallContrast*.5+.5)*255|0))*3;
+    d[p++]=lut[v];d[p++]=lut[v+1];d[p++]=lut[v+2];d[p++]=255;
+  }
+  a.putImageData(img,0,0);
+  // мягкое увеличение в два шага — без лесенки
+  var md=document.createElement('canvas');md.width=gw*6;md.height=gh*6;var b=md.getContext('2d');
+  b.imageSmoothingEnabled=true;b.imageSmoothingQuality='high';b.drawImage(sm,0,0,md.width,md.height);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(md,0,0,W,H);
+  // лёгкое зерно — убирает полосы на градиентах
+  var gt=document.createElement('canvas');gt.width=gt.height=128;var c=gt.getContext('2d'),gi=c.createImageData(128,128);
+  for(i=0;i<gi.data.length;i+=4){var r=Math.random()*255|0;gi.data[i]=gi.data[i+1]=gi.data[i+2]=r;gi.data[i+3]=10;}
+  c.putImageData(gi,0,0);g.fillStyle=g.createPattern(gt,'repeat');g.fillRect(0,0,W,H);
+}
+function hex(c){c=c.replace('#','');return [parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)];}
+
+/* ---------- фраза: [в скобках] — Medium, остальное Thin; межстрочный 110% ---------- */
+function drawPhrase(g,W,H,txt){
+  var port=W<H,m=Math.min(W,H),maxW=W*(port?.78:.6),words=[],bold=false,cw=null;
+  // неразрывные пробелы: перед тире и после однобуквенных слов
+  txt=txt.replace(/ ([–—])/g,'\u00a0$1').replace(/(^| |\[)([А-Яа-яЁё]) /g,'$1$2\u00a0');
+  // слова из сегментов: одно слово может быть частично Medium (напр. «[больше],»)
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(ch==='['){bold=true;continue;}if(ch===']'){bold=false;continue;}
+    if(ch===' '){cw=null;continue;}
+    if(!cw){cw={segs:[]};words.push(cw);}
+    var sg=cw.segs[cw.segs.length-1];
+    if(sg&&sg.b===bold)sg.t+=ch;else cw.segs.push({t:ch,b:bold});
+  }
+  function font(b,fs){return (b?'500 ':'100 ')+Math.round(fs)+'px "AFB Montreal", sans-serif';}
+  function lay(fs){
+    g.font=font(false,fs);var sp=g.measureText(' ').width,lines=[],cur=[],w0=0;
+    words.forEach(function(w){
+      w.w=0;w.segs.forEach(function(sg){g.font=font(sg.b,fs);sg.w=g.measureText(sg.t).width;w.w+=sg.w;});
+      var add=(cur.length?sp:0)+w.w;
+      if(cur.length&&w0+add>maxW){lines.push({ws:cur,w:w0});cur=[w];w0=w.w;}else{cur.push(w);w0+=add;}
+    });
+    if(cur.length)lines.push({ws:cur,w:w0});return {lines:lines,sp:sp};
+  }
+  var fs=m*(port?.12:.13),L;
+  for(;fs>m*.03;fs*=.94){L=lay(fs);if(L.lines.length<=(port?6:4)&&L.lines.every(function(l){return l.w<=maxW;}))break;}
+  var lh=fs*C.lineHeight,cy=H*C.textY[port?'m':'d'],y0=cy-(L.lines.length-1)*lh/2,mw=0;
+  g.textBaseline='middle';g.textAlign='left';g.fillStyle=C.textColor;
+  L.lines.forEach(function(l,i){
+    var x=(W-l.w)/2,y=y0+i*lh;mw=Math.max(mw,l.w);
+    l.ws.forEach(function(w){w.segs.forEach(function(sg){g.font=font(sg.b,fs);g.fillText(sg.t,x,y);x+=sg.w;});x+=L.sp;});
+  });
+  return [(W-mw)/2,y0-lh/2,(W+mw)/2,y0+(L.lines.length-.5)*lh];
+}
+
+/* ---------- наклейки: все 7, случайно, тяготеют к краям, не налезают на фразу ---------- */
+function pickStickers(){
+  if(!result.stick){
     var win=order.filter(function(it){return it.d.v===result.text;}),rest=order.filter(function(it){return it.d.v!==result.text;});
-    shuffle(win);shuffle(rest);result.stick.n=n;result.stick.items=win.concat(rest).slice(0,n);
-    result.stick.rot=result.stick.items.map(function(){return rnd(-12,12);});
-    result.stick.spots=shuffle([0,1,2,3,4,5,6]);
-    result.stick.k=result.stick.items.map(function(){return rnd(.88,1.12);});
+    shuffle(win);shuffle(rest);
+    var items=win.concat(rest).slice(0,Math.min(order.length,C.stickers.max));
+    result.stick={items:items,rot:items.map(function(){return rnd(-14,14);}),k:items.map(function(){return rnd(.85,1.15);}),pos:{}};
   }
   return result.stick;
 }
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function placeStickers(W,H,s,st){
+  if(st.pos[s])return st.pos[s];
+  var cfg=C.stickers[s],box=result.box[s],m=Math.min(W,H),pad=m*.03,placed=[];
+  st.items.forEach(function(it,i){
+    var r=W*cfg.size*st.k[i]*.42,cands=[],tot=0;
+    for(var tries=0;tries<500;tries++){
+      var o=r*C.stickers.out,x=rnd(-o,W+o),y=rnd(-o,H+o);
+      // не на фразу
+      var nx=Math.max(box[0]-pad,Math.min(x,box[2]+pad)),ny=Math.max(box[1]-pad,Math.min(y,box[3]+pad));
+      if(Math.hypot(x-nx,y-ny)<r+pad)continue;
+      // не друг на друга
+      if(placed.some(function(p){return Math.hypot(p[0]-x,p[1]-y)<(p[2]+r)*.9;}))continue;
+      var edge=Math.max(0,Math.min(x,W-x,y,H-y)),w=Math.exp(-edge/(m*cfg.edge));
+      cands.push([x,y,w]);tot+=w;
+    }
+    var pick=null;
+    if(cands.length){var t=Math.random()*tot;for(var c=0;c<cands.length;c++){t-=cands[c][2];if(t<=0){pick=cands[c];break;}}pick=pick||cands[cands.length-1];}
+    else pick=[rnd(0,W),Math.random()<.5?rnd(0,H*.12):rnd(H*.88,H)];
+    placed.push([pick[0],pick[1],r]);
+  });
+  return st.pos[s]=placed;
+}
 function stickers(g,W,H,s){
   var cfg=C.stickers[s];if(!cfg)return Promise.resolve();
-  var st=pickStickers(s);
+  var st=pickStickers(),pos=placeStickers(W,H,s,st);
   return Promise.all(st.items.map(function(it){return loadImg(it.d.img||(C.itemPath+encodeURIComponent(it.d.f||(pad(it.d.id)+'.png'))));})).then(function(imgs){
     imgs.forEach(function(im,i){
       if(!im)return;
-      var sp=cfg.spots[st.spots[i]%cfg.spots.length],size=W*cfg.size*st.k[i],st2=sticker(im,size);
-      g.save();g.translate(sp[0]*W,sp[1]*H);g.rotate(st.rot[i]*Math.PI/180);
+      var size=W*cfg.size*st.k[i],st2=sticker(im,size);
+      g.save();g.translate(pos[i][0],pos[i][1]);g.rotate(st.rot[i]*Math.PI/180);
       g.shadowColor='rgba(10,30,60,.28)';g.shadowBlur=size*.05;g.shadowOffsetY=size*.025;
       g.drawImage(st2,-st2.width/2,-st2.height/2);
       g.restore();
@@ -497,38 +600,18 @@ function sticker(im,size){
   for(var k=0;k<24;k++){var an=k/24*Math.PI*2;b.drawImage(sil,pad+Math.cos(an)*r,pad+Math.sin(an)*r);}
   b.drawImage(sil,pad,pad);
   b.drawImage(im,pad,pad,n,n);
-  // глянец плёнки
   b.globalCompositeOperation='source-atop';
   var gl=b.createLinearGradient(0,0,c.width,c.height);
   gl.addColorStop(0,'rgba(255,255,255,.22)');gl.addColorStop(.35,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(255,255,255,0)');
   b.fillStyle=gl;b.fillRect(0,0,c.width,c.height);
   return c;
 }
-function frost(g,W,H,s){return C.frostPath?loadImg(C.frostPath.replace('{s}',s)).then(function(f){if(f){g.save();g.globalAlpha=C.frostOpacity;cover(g,f,W,H);g.restore();}}):Promise.resolve();}
+function frost(g,W,H,s){
+  if(!C.frostPath)return Promise.resolve();
+  if(!result.frost)result.frost=1+(Math.random()*C.frostCount|0);
+  return loadImg(C.frostPath.replace('{s}',s).replace('{n}',result.frost)).then(function(f){if(f){g.save();g.globalAlpha=C.frostOpacity;cover(g,f,W,H);g.restore();}});
+}
 function cover(g,i,W,H){var k=Math.max(W/i.width,H/i.height),w=i.width*k,h=i.height*k;g.drawImage(i,(W-w)/2,(H-h)/2,w,h);}
-
-/* заглушки — пока нет файлов */
-function phBg(g,W,H,n){
-  var hue=(n*37)%360,gr=g.createLinearGradient(0,0,W*.4,H);
-  gr.addColorStop(0,'hsl('+hue+',30%,86%)');gr.addColorStop(1,'hsl('+((hue+40)%360)+',35%,62%)');
-  g.fillStyle=gr;g.fillRect(0,0,W,H);
-  g.fillStyle='rgba(255,255,255,.35)';
-  for(var i=0;i<60;i++){g.beginPath();g.arc(Math.random()*W,Math.random()*H,Math.random()*Math.min(W,H)*.004+1,0,7);g.fill();}
-  g.fillStyle='rgba(25,25,25,.35)';g.font=Math.round(Math.min(W,H)*.03)+'px sans-serif';g.textAlign='right';
-  g.fillText('фон '+pad(n),W*.95,H*.97);
-}
-function phText(g,W,H,n){
-  var m=Math.min(W,H),name=C.textNames[n-1]||('Текст '+n),port=W<H,maxW=W*(port?.82:.62);
-  g.textAlign='center';g.textBaseline='middle';g.fillStyle=C.dark;
-  var fs=m*(port?.13:.11),lines;
-  for(;fs>m*.04;fs*=.92){g.font='100 '+Math.round(fs)+'px "AFB Montreal", sans-serif';lines=wrap(g,name,maxW);if(lines.length<=4)break;}
-  var lh=fs*1.05,cy=H*(port?.42:.46),y0=cy-(lines.length-1)*lh/2;
-  lines.forEach(function(l,i){g.fillText(l,W/2,y0+i*lh);});
-  g.font=Math.round(m*.024)+'px "AFB Montreal", sans-serif';g.fillStyle='rgba(25,25,25,.7)';
-  var names=order.map(function(it){return it.d.name;}),nl=wrap(g,names.join(' · ').toUpperCase(),W*.84),ny=H*.8;
-  nl.forEach(function(l,i){g.fillText(l,W/2,ny+i*m*.034);});
-}
-function wrap(g,t,maxW){var w=t.split(' '),out=[],cur='';w.forEach(function(x){var tt=cur?cur+' '+x:x;if(g.measureText(tt).width>maxW&&cur){out.push(cur);cur=x;}else cur=tt;});if(cur)out.push(cur);return out;}
 
 save.onclick=function(){
   var m=made[cur];if(!m)return;
@@ -541,6 +624,21 @@ save.onclick=function(){
 };
 
 
+/* 3D-шум Перлина с зерном seed */
+function perlin(seed){
+  var P=new Uint8Array(512),q=[],i,st=seed||1;function r(){st=(st*16807)%2147483647;return st/2147483647;}
+  for(i=0;i<256;i++)q[i]=i;for(i=255;i>0;i--){var j=r()*(i+1)|0,x=q[i];q[i]=q[j];q[j]=x;}for(i=0;i<512;i++)P[i]=q[i&255];
+  function fd(t){return t*t*t*(t*(t*6-15)+10);}
+  function gr(hh,x,y,z){hh&=15;var u=hh<8?x:y,v=hh<4?y:(hh===12||hh===14?x:z);return((hh&1)?-u:u)+((hh&2)?-v:v);}
+  function lp(a,b,t){return a+t*(b-a);}
+  return function(x,y,z){
+    var X=Math.floor(x)&255,Y=Math.floor(y)&255,Z=Math.floor(z)&255;x-=Math.floor(x);y-=Math.floor(y);z-=Math.floor(z);
+    var u=fd(x),v=fd(y),ww=fd(z),A=P[X]+Y,AA=P[A]+Z,AB=P[A+1]+Z,B=P[X+1]+Y,BA=P[B]+Z,BB=P[B+1]+Z;
+    return lp(lp(lp(gr(P[AA],x,y,z),gr(P[BA],x-1,y,z),u),lp(gr(P[AB],x,y-1,z),gr(P[BB],x-1,y-1,z),u),v),
+              lp(lp(gr(P[AA+1],x,y,z-1),gr(P[BA+1],x-1,y,z-1),u),lp(gr(P[AB+1],x,y-1,z-1),gr(P[BB+1],x-1,y-1,z-1),u),v),ww);
+  };
+}
+
 /* ================= ЖИВОЙ ФОН (шум Перлина) ================= */
 function startFlow(){
   if(!flowCv)return;
@@ -548,17 +646,7 @@ function startFlow(){
   // палитра → таблица 256 цветов
   var cs=F.colors.map(function(c){c=c.replace('#','');return [parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)];});
   for(var i=0;i<256;i++){var t=i/255*(cs.length-1),k=Math.min(cs.length-2,t|0),f=t-k;for(var j=0;j<3;j++)lut[i*3+j]=cs[k][j]+(cs[k+1][j]-cs[k][j])*f;}
-  // 3D Perlin
-  var P=new Uint8Array(512),q=[];for(i=0;i<256;i++)q[i]=i;for(i=255;i>0;i--){var r=Math.random()*(i+1)|0,x=q[i];q[i]=q[r];q[r]=x;}for(i=0;i<512;i++)P[i]=q[i&255];
-  function fd(t){return t*t*t*(t*(t*6-15)+10);}
-  function gr(hh,x,y,z){hh&=15;var u=hh<8?x:y,v=hh<4?y:(hh===12||hh===14?x:z);return((hh&1)?-u:u)+((hh&2)?-v:v);}
-  function lp(a,b,t){return a+t*(b-a);}
-  function noise(x,y,z){
-    var X=Math.floor(x)&255,Y=Math.floor(y)&255,Z=Math.floor(z)&255;x-=Math.floor(x);y-=Math.floor(y);z-=Math.floor(z);
-    var u=fd(x),v=fd(y),ww=fd(z),A=P[X]+Y,AA=P[A]+Z,AB=P[A+1]+Z,B=P[X+1]+Y,BA=P[B]+Z,BB=P[B+1]+Z;
-    return lp(lp(lp(gr(P[AA],x,y,z),gr(P[BA],x-1,y,z),u),lp(gr(P[AB],x,y-1,z),gr(P[BB],x-1,y-1,z),u),v),
-              lp(lp(gr(P[AA+1],x,y,z-1),gr(P[BA+1],x-1,y,z-1),u),lp(gr(P[AB+1],x,y-1,z-1),gr(P[BB+1],x-1,y-1,z-1),u),v),ww);
-  }
+  var noise=perlin(Math.random()*65536|0);
   function size(){var W=root.clientWidth||1,H=root.clientHeight||1;w=F.res;h=Math.max(8,Math.round(w*H/W));flowCv.width=w;flowCv.height=h;img=g.createImageData(w,h);}
   size();window.addEventListener('resize',size);
   var t0=performance.now(),vis=true,last=0;
@@ -591,7 +679,7 @@ items.forEach(function(it,i){setTimeout(function(){it.e.style.transition='';it.e
 var rt=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(relayout,120);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
 
-window.AF_BASKET_API={reset:function(){again.onclick();},result:function(){return result;},items:items};
+window.AF_BASKET_API={rerender:function(){made={};if(result){result.stick=null;result.box=null;}render(cur);},reset:function(){again.onclick();},result:function(){return result;},items:items};
 }
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
