@@ -36,10 +36,10 @@ var C={
   tabMobile:'Телефон',tabDesk:'Компьютер',
 
   // цвета и шрифты
-  ink:'#F2F2F2',accent:'#E53E52',muted:'#D4D6DE',paper:'#6B6B6B',dark:'#191919',
-  bg:'#6B6B6B',                     // фон блока; transparent — берётся фон Тильды
+  ink:'#F2F2F2',accent:'#E53E52',muted:'#D4D6DE',paper:'#1565C0',dark:'#191919',
+  bg:'#1565C0',                     // фон блока; transparent — берётся фон Тильды
   // живой фон: шум Перлина, плавно перетекает между цветами (от светлого к тёмному)
-  flow:{on:true,colors:['#F2F2F2','#B5B5B5','#6B6B6B','#3A3A3A','#161616'],speed:.06,scale:1.6,res:56,contrast:1.15},
+  flow:{on:true,colors:['#D4D6DE','#9FCBF3','#4C8DD6','#1565C0','#0D3C78'],speed:.06,scale:1.6,res:56,contrast:1.15},
   fontPath:BASE+'../af-fonts/',     // PP Neue Montreal / PP Grafier
   height:'100svh',minHeight:560,
 
