@@ -36,8 +36,8 @@ var C={
   tabMobile:'Телефон',tabDesk:'Компьютер',
 
   // цвета и шрифты
-  ink:'#F2F2F2',accent:'#E53E52',muted:'#9a9a9a',paper:'#2A2A2A',dark:'#191919',
-  bg:'#2A2A2A',                     // фон блока; transparent — берётся фон Тильды
+  ink:'#F2F2F2',accent:'#E53E52',muted:'#D4D6DE',paper:'#6B6B6B',dark:'#191919',
+  bg:'#6B6B6B',                     // фон блока; transparent — берётся фон Тильды
   fontPath:BASE+'../af-fonts/',     // PP Neue Montreal / PP Grafier
   height:'100svh',minHeight:560,
 
