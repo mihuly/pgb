@@ -102,6 +102,7 @@ var C={
   //  3) в сообщении об успехе есть <script>parent.postMessage('afbasket:ok','*')</script>
   form:{src:'https://school.allafilina.com/pl/lite/widget/script?id=1708175',id:'3c06fde5f49e0f2e6aa0d9a7dd31748ee9bc5d99'},
   formFail:'Форма не загрузилась. Проверь интернет и попробуй ещё раз',
+  formBg:'#D9E1EC',                 // фон окна формы: серый с синевой
   returnKey:'korzina',              // имя метки в адресе возврата
 
   /* v — номер фразы (1…10), за которую голосует предмет. f — файл в items/. e — эмодзи-заглушка, если файл не загрузился. */
@@ -242,7 +243,7 @@ var css=
 ".afb-note{font-size:10px;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;color:var(--mut);text-align:center;margin-top:6px}"+
 ".afb-form{position:absolute;inset:0;z-index:1000001;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;background:rgba(13,60,120,.45)}"+
 ".afb-form.on{display:flex;animation:afbIn .3s}"+
-".afb-card{position:relative;width:min(100%,480px);margin:auto;padding:44px 12px 16px;border-radius:24px;background:#fff;box-shadow:0 10px 40px rgba(13,60,120,.35)}"+
+".afb-card{position:relative;width:min(100%,480px);margin:auto;padding:44px 12px 16px;border-radius:24px;background:"+C.formBg+";box-shadow:0 10px 40px rgba(13,60,120,.35)}"+
 ".afb-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--dk);font:400 26px/44px system-ui,sans-serif;cursor:pointer}"+
 ".afb-gc{position:relative;z-index:1}"+
 ".afb-card .afb-spin{position:absolute;left:50%;top:50%;margin:-17px;border-color:rgba(25,25,25,.12);border-top-color:var(--acc)}"+
