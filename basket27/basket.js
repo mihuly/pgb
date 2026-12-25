@@ -14,7 +14,7 @@
 */
 (function(){
 'use strict';
-if(window.__afBasket)return;window.__afBasket='1.0';
+if(window.__afBasket)return;window.__afBasket='1.1';
 
 var SCRIPT=document.currentScript;
 var BASE=(SCRIPT&&SCRIPT.src)?SCRIPT.src.replace(/[^\/?#]*([?#].*)?$/,''):'./';
@@ -94,6 +94,15 @@ var C={
   // хук формы: function(data){ return Promise } — показать форму и дождаться отправки.
   // data = {items:[{id,name,v}], text:n, bg:n}. Без хука — сразу обои.
   onSubmit:null,
+
+  // форма GetCourse перед обоями: src и id — из кода виджета. null — без формы.
+  // Обои открываются, когда форма отправлена, одним из трёх способов:
+  //  1) GetCourse показал сообщение об успехе внутри виджета (форма сжалась);
+  //  2) GetCourse вернул человека на эту же страницу с меткой ?korzina=ok — выбор восстановится;
+  //  3) в сообщении об успехе есть <script>parent.postMessage('afbasket:ok','*')</script>
+  form:{src:'https://school.allafilina.com/pl/lite/widget/script?id=1708175',id:'3c06fde5f49e0f2e6aa0d9a7dd31748ee9bc5d99'},
+  formFail:'Форма не загрузилась. Проверь интернет и попробуй ещё раз',
+  returnKey:'korzina',              // имя метки в адресе возврата
 
   /* v — номер фразы (1…10), за которую голосует предмет. f — файл в items/. e — эмодзи-заглушка, если файл не загрузился. */
   items:[
@@ -230,7 +239,14 @@ var css=
 ".afb-acts{width:min(100%,420px);margin-top:12px}"+
 ".afb-res .afb-btn{background:var(--acc)}"+
 ".afb-ghost{display:block;margin:8px auto 0;border:0;background:none;color:var(--mut);font:400 11px 'AFB Montreal',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-underline-offset:3px}"+
-".afb-note{font-size:10px;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;color:var(--mut);text-align:center;margin-top:6px}";
+".afb-note{font-size:10px;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;color:var(--mut);text-align:center;margin-top:6px}"+
+".afb-form{position:absolute;inset:0;z-index:1000001;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;background:rgba(13,60,120,.45)}"+
+".afb-form.on{display:flex;animation:afbIn .3s}"+
+".afb-card{position:relative;width:min(100%,480px);margin:auto;padding:44px 12px 16px;border-radius:24px;background:#fff;box-shadow:0 10px 40px rgba(13,60,120,.35)}"+
+".afb-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:var(--dk);font:400 26px/44px system-ui,sans-serif;cursor:pointer}"+
+".afb-gc{position:relative;z-index:1}"+
+".afb-card .afb-spin{position:absolute;left:50%;top:50%;margin:-17px;border-color:rgba(25,25,25,.12);border-top-color:var(--acc)}"+
+".afb-card.ready .afb-spin{display:none}.afb-card:not(.ready){min-height:320px}";
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 /* ================= РАЗМЕТКА ================= */
@@ -416,11 +432,65 @@ btn.addEventListener('click',function(){
   try{root.dispatchEvent(new CustomEvent('afbasket:submit',{bubbles:true,detail:result}));}catch(e){}
   btn.disabled=true;
   var go=function(){showResult();};
-  if(typeof C.onSubmit==='function'){
+  if(typeof C.onSubmit!=='function'&&C.form)askForm().then(go,function(){btn.disabled=order.length!==C.pick;});
+  else if(typeof C.onSubmit==='function'){
     var r;try{r=C.onSubmit(result);}catch(e){console.error(e);}
     if(r&&typeof r.then==='function')r.then(go,function(){btn.disabled=false;});else go();
   }else go();
 });
+
+/* ---------- форма GetCourse ---------- */
+var STORE='afbasket2027',gate=null,passed=false;
+function saveChoice(){try{localStorage.setItem(STORE,JSON.stringify({at:Date.now(),ids:result.items.map(function(i){return i.id;}),text:result.text,votes:result.votes}));}catch(e){}}
+function askForm(){
+  if(passed)return Promise.resolve();   // «Собрать заново» — второй раз форму не просим
+  saveChoice();                          // GetCourse может увести страницу — выбор вернём по метке
+  return new Promise(function(ok,no){
+    if(!gate)gate=buildGate();
+    gate.ok=function(){passed=true;gate.box.classList.remove('on');ok();};
+    gate.no=function(){gate.box.classList.remove('on');no();};
+    gate.box.classList.add('on');
+  });
+}
+function buildGate(){
+  var G={box:el('div','afb-form',root)},card=el('div','afb-card',G.box),x=el('button','afb-x',card,'×'),max=0,low=0,timer;
+  x.type='button';x.setAttribute('aria-label','Закрыть');
+  el('div','afb-spin',card);
+  var hold=el('div','afb-gc',card),origin=new URL(C.form.src).origin,sc=document.createElement('script');
+  function off(){clearTimeout(timer);window.removeEventListener('message',onMsg);}
+  function done(){off();G.ok();}
+  function fail(){off();G.no();G.box.remove();gate=null;say(C.formFail);}
+  function onMsg(e){
+    var fr=hold.querySelector('iframe');
+    if(e.origin!==origin||!fr||e.source!==fr.contentWindow)return;
+    if(e.data==='afbasket:ok')return done();
+    var h=e.data&&e.data.uniqName===C.form.id?+e.data.height:0;
+    if(!h)return;
+    clearTimeout(timer);card.classList.add('ready');
+    // после отправки GetCourse прячет поля и показывает короткое сообщение: высота падает и держится
+    if(max>300&&h<max*.6){if(++low>=2)done();}else{low=0;max=Math.max(max,h);}
+  }
+  window.addEventListener('message',onMsg);
+  x.onclick=function(){G.no();};
+  G.box.addEventListener('click',function(e){if(e.target===G.box)G.no();});
+  // виджет сам ждёт DOMContentLoaded, а он уже прошёл — запускаем его же событием
+  sc.id=C.form.id;sc.src=C.form.src;
+  sc.onload=function(){document.dispatchEvent(new CustomEvent('StartWidget'+C.form.id));};
+  sc.onerror=fail;timer=setTimeout(fail,20000);
+  hold.appendChild(sc);
+  return G;
+}
+function comeBack(){                     // вернулись из GetCourse с меткой ?korzina=ok
+  var u,d;try{u=new URL(location.href);if(u.searchParams.get(C.returnKey)!=='ok')return false;d=JSON.parse(localStorage.getItem(STORE));}catch(e){return false;}
+  u.searchParams.delete(C.returnKey);try{history.replaceState(history.state,'',u);}catch(e){}
+  if(!d||!d.ids||Date.now()-d.at>864e5)return false;
+  var back=d.ids.map(function(id){return items.filter(function(it){return it.d.id===id;})[0];}).filter(Boolean);
+  if(back.length!==C.pick)return false;
+  back.forEach(add);layout();
+  result={items:back.map(function(it){return {id:it.d.id,name:it.d.name,v:it.d.v};}),text:d.text,votes:d.votes};
+  window.AF_BASKET_RESULT=result;passed=true;showResult();
+  return true;
+}
 
 var res=el('div','afb-res',root);
 el('h2','afb-title',res).innerHTML=C.resultTitle;
@@ -735,6 +805,7 @@ void root.offsetWidth;
 items.forEach(function(it,i){setTimeout(function(){it.e.style.transition='';it.e.style.opacity='';layout();},30+i*18);});
 var rt=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(relayout,120);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
+if(C.form)comeBack();
 
 window.AF_BASKET_API={rerender:function(){made={};if(result){result.stick=null;result.box=null;}render(cur);},reset:function(){again.onclick();},result:function(){return result;},items:items};
 }
